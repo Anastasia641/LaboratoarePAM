@@ -1,0 +1,316 @@
+import 'package:flutter/material.dart';
+
+void main() {
+  runApp(const CurrencyConverterApp());
+}
+
+class CurrencyConverterApp extends StatelessWidget {
+  const CurrencyConverterApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Convertor valutar',
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: Colors.teal,
+      ),
+      home: const CurrencyHomePage(),
+    );
+  }
+}
+
+class CurrencyHomePage extends StatefulWidget {
+  const CurrencyHomePage({super.key});
+
+  @override
+  State<CurrencyHomePage> createState() => _CurrencyHomePageState();
+}
+
+class _CurrencyHomePageState extends State<CurrencyHomePage> {
+  final TextEditingController amountController =
+      TextEditingController(text: '100');
+
+  final Map<String, double> exchangeRates = {
+    'MDL': 1.0,
+    'EUR': 19.50,
+    'USD': 17.90,
+    'RON': 3.92,
+  };
+
+  String fromCurrency = 'MDL';
+  String toCurrency = 'EUR';
+
+  double? result;
+  String? errorMessage;
+
+  void convertCurrency() {
+    final amount = double.tryParse(
+      amountController.text.trim().replaceAll(',', '.'),
+    );
+
+    if (amount == null || amount <= 0) {
+      setState(() {
+        result = null;
+        errorMessage = 'Introdu o sumă validă!';
+      });
+      return;
+    }
+
+    // Convertim mai întâi suma în MDL,
+    // apoi din MDL în moneda selectată.
+    final amountInMDL = amount * exchangeRates[fromCurrency]!;
+    final convertedAmount =
+        amountInMDL / exchangeRates[toCurrency]!;
+
+    setState(() {
+      result = convertedAmount;
+      errorMessage = null;
+    });
+  }
+
+  void swapCurrencies() {
+    setState(() {
+      final temp = fromCurrency;
+      fromCurrency = toCurrency;
+      toCurrency = temp;
+      result = null;
+      errorMessage = null;
+    });
+    convertCurrency();
+  }
+
+  @override
+  void dispose() {
+    amountController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F7F8),
+      appBar: AppBar(
+        title: const Text(
+          'Convertor valutar',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+        backgroundColor: Colors.teal,
+        foregroundColor: Colors.white,
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Card(
+            elevation: 4,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(
+                    Icons.currency_exchange,
+                    size: 65,
+                    color: Colors.teal,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Schimb valutar',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 25),
+
+                  const Text(
+                    'Suma de convertit',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+
+                  TextField(
+                    controller: amountController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Introdu suma',
+                      prefixIcon: const Icon(Icons.money),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onChanged: (_) {
+                      setState(() {
+                        result = null;
+                        errorMessage = null;
+                      });
+                    },
+                  ),
+
+                  const SizedBox(height: 22),
+
+                  const Text(
+                    'Din moneda',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+
+                  DropdownButtonFormField<String>(
+                    value: fromCurrency,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: exchangeRates.keys.map((currency) {
+                      return DropdownMenuItem(
+                        value: currency,
+                        child: Text(currency),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        fromCurrency = value!;
+                        result = null;
+                      });
+                    },
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  Center(
+                    child: IconButton(
+                      onPressed: swapCurrencies,
+                      icon: const Icon(
+                        Icons.swap_vert_circle,
+                        size: 42,
+                        color: Colors.teal,
+                      ),
+                      tooltip: 'Inversează monedele',
+                    ),
+                  ),
+
+                  const Text(
+                    'În moneda',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+
+                  DropdownButtonFormField<String>(
+                    value: toCurrency,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    items: exchangeRates.keys.map((currency) {
+                      return DropdownMenuItem(
+                        value: currency,
+                        child: Text(currency),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        toCurrency = value!;
+                        result = null;
+                      });
+                    },
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: convertCurrency,
+                      icon: const Icon(Icons.calculate),
+                      label: const Text(
+                        'Convertește',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.teal,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 20),
+                    Text(
+                      errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.red,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+
+                  if (result != null) ...[
+                    const SizedBox(height: 22),
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE0F2F1),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'Rezultatul conversiei',
+                            style: TextStyle(
+                              color: Colors.teal,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            '${result!.toStringAsFixed(2)} $toCurrency',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 27,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.teal,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Cursurile valutare sunt orientative și sunt '
+                    'introduse manual în aplicație.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.grey,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
